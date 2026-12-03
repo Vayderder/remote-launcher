@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Remote Launcher</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{margin:0;min-height:100vh;display:grid;place-items:center}main{width:min(420px,calc(100% - 48px));padding:24px;border:1px solid #8886;border-radius:16px;box-sizing:border-box}h1{font-size:24px;margin:0 0 16px}p{line-height:1.5}#target{font-size:22px;font-weight:600;overflow-wrap:anywhere}a,button{display:block;box-sizing:border-box;width:100%;padding:12px;border-radius:8px;text-align:center;font:inherit;margin-top:12px;cursor:pointer}a{background:#b91c32;color:white;text-decoration:none}button{border:1px solid #888;background:transparent;color:inherit}[hidden]{display:none!important}small{opacity:.8}
+</style>
+</head>
+<body>
+<main>
+<h1>Remote Launcher · AnyDesk</h1>
+<p id="status" role="status">Проверка адреса…</p>
+<p id="target" hidden></p>
+<a id="launch" hidden>Подключиться</a>
+<button id="copy" hidden>Копировать ID</button>
+<p><small>Требуется установленный AnyDesk. Если браузер запросит разрешение, подтвердите открытие приложения.</small></p>
+</main>
+<script>
+'use strict';
+const status = document.getElementById('status');
+const target = document.getElementById('target');
+const launch = document.getElementById('launch');
+const copy = document.getElementById('copy');
+function render() {
+  launch.hidden = copy.hidden = target.hidden = true;
+  launch.removeAttribute('href');
+  target.textContent = '';
+  let raw;
+  try { raw = decodeURIComponent(location.hash.slice(1)); }
+  catch { status.textContent = 'Некорректная ссылка.'; return; }
+  const id = raw.replace(/^anydesk:/i, '').replace(/\s/g, '');
+  if (!id) { status.textContent = 'Укажите ID после # в адресе страницы.'; return; }
+  if (!/^(?:\d{9,10}|[a-z0-9._-]+@[a-z0-9._-]+)$/i.test(id) || id.length > 128) {
+    status.textContent = 'Некорректный AnyDesk ID.'; return;
+  }
+  target.textContent = id;
+  launch.href = 'anydesk:' + id;
+  launch.hidden = copy.hidden = target.hidden = false;
+  status.textContent = 'Запрашиваем открытие AnyDesk. Если приложение не открылось, нажмите «Подключиться».';
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(id); status.textContent = 'ID скопирован.'; }
+    catch { status.textContent = 'Не удалось скопировать автоматически. Выделите ID вручную.'; }
+  };
+  try { location.href = launch.href; } catch { /* Manual link remains available. */ }
+}
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
